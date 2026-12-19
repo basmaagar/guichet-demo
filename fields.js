@@ -13,25 +13,77 @@
   const FORMES = ['SARL', 'SARL AU', 'SA'];
   const DURATIONS = [12, 24, 36, 48, 60, 72, 84];
 
+  // Programmes: one entry per programme of the FundPilot knowledge base (id = the knowledge-base id). `family` is the kind of form;
+  // `extra` lists the programme-specific fields of step 3. A programme without 'montant' in its fields has no financing plan (hiring incentive).
+  const BASE3 = ['intitule', 'description', 'investissement', 'montant', 'apport', 'emplois', 'demarrage', 'ville_projet'];
   const PROGRAMS = [
-    { id: 'prog-a', title: 'Programme A : prêt bancaire pour jeunes entrepreneurs',
-      blurb: 'Crédit de démarrage accordé par une banque partenaire, avec garantie publique. Montant maximum de la demande : 1 200 000 MAD.', max: 1200000 },
-    { id: 'prog-b', title: 'Programme B : garantie de prêt express',
-      blurb: 'Garantie sur un crédit pour lequel votre banque a déjà donné un accord de principe. Montant maximum de la demande : 2 000 000 MAD. Réponse annoncée sous 48 h.', max: 2000000 },
-    { id: 'prog-c', title: 'Programme C : subvention à l\'investissement', blurb: 'Bientôt disponible dans ce portail de démonstration.', disabled: true },
-    { id: 'prog-d', title: 'Programme D : prêt d\'honneur', blurb: 'Bientôt disponible dans ce portail de démonstration.', disabled: true },
-  ];
+    { id: 'intelaka', family: 'loan', title: 'Programme A : prêt bancaire pour jeunes entrepreneurs', max: 1200000, extra: ['duree', 'banque'],
+      blurb: 'Crédit de démarrage accordé par une banque partenaire, avec garantie publique. Montant maximum de la demande : 1 200 000 MAD.' },
+    { id: 'damane_express', family: 'guarantee', title: 'Programme B : garantie de prêt express', max: 2000000, extra: ['duree', 'banque_accord'],
+      blurb: 'Garantie sur un crédit pour lequel votre banque a déjà donné un accord de principe. Montant maximum de la demande : 2 000 000 MAD. Réponse annoncée sous 48 h.' },
+    { id: 'ilayki_invest', family: 'loan', title: 'Programme C : prêt d\'investissement pour entreprises dirigées par des femmes', max: 5000000, extra: ['duree', 'banque'],
+      blurb: 'Prêt bancaire pour les entreprises détenues et dirigées par des femmes. Montant maximum de la demande : 5 000 000 MAD.' },
+    { id: 'indh_entrepreneurship', family: 'grant', title: 'Programme D : subvention locale pour micro-activités', max: 100000, extra: ['structure'], structures: ['Commune de Salé Démo', 'Province de Kénitra Démo', 'Préfecture de Rabat Démo', 'Province d\'Agadir Démo'],
+      blurb: 'Subvention accordée par l\'autorité locale aux micro-projets de jeunes porteurs. Montant maximum : 100 000 MAD.' },
+    { id: 'tech_start', family: 'grant', title: 'Programme E : subvention pour projets innovants', max: 200000, extra: ['structure'], structures: ['Incubateur Atlas Démo', 'Pôle Innovation du Souss Démo', 'Technopark Rif Démo'],
+      blurb: 'Subvention pour les jeunes entreprises innovantes, déposée auprès d\'une structure d\'accompagnement accréditée. Montant maximum : 200 000 MAD.' },
+    { id: 'charte_tpme', family: 'premium', title: 'Programme F : prime à l\'investissement des TPME', max: 5000000, extra: ['structure'], structures: ['Centre régional d\'investissement Rabat Démo', 'Centre régional d\'investissement Casablanca Démo', 'Centre régional d\'investissement Souss Démo'],
+      blurb: 'Prime à l\'investissement pour les projets de 1 à 50 millions de MAD, déposée auprès du centre régional d\'investissement.' },
+    { id: 'tech_boost', family: 'honour', title: 'Programme G : prêt d\'honneur pour entreprises technologiques', max: 500000, extra: ['duree', 'structure'], structures: ['Opérateur Innov Démo', 'Fonds Tech Atlas Démo'],
+      blurb: 'Prêt d\'honneur sans intérêt pour les entreprises technologiques en croissance. Montant maximum : 500 000 MAD.' },
+    { id: 'mdm_invest', family: 'premium', title: 'Programme H : prime à l\'investissement pour Marocains résidant à l\'étranger', max: 5000000, extra: ['mre_pays', 'mre_carte'], minOwnPct: 20,
+      blurb: 'Prime pour les projets portés par des Marocains résidant à l\'étranger. Fonds propres d\'au moins 20 % du coût du projet. Montant maximum : 5 000 000 MAD.' },
+    { id: 'pact_maroc_pme', family: 'subsidy', title: 'Programme I : subvention de conseil pour PME', max: 2400000, extra: ['type_pact'],
+      blurb: 'Subvention d\'accompagnement (conseil, qualité, performance) pour les PME établies. Montant maximum : 2 400 000 MAD.' },
+    { id: 'tahfiz_anapec', family: 'hiring', title: 'Programme J : incitation à l\'embauche', fields: ['intitule', 'description', 'nb_recrutements', 'salaire_brut', 'type_contrat', 'demarrage', 'ville_projet', 'structure'],
+      structures: ['Agence locale de l\'emploi Rabat Démo', 'Agence locale de l\'emploi Salé Démo', 'Agence locale de l\'emploi Casablanca Démo'],
+      blurb: 'Incitation financière à l\'embauche de jeunes primo-demandeurs d\'emploi (dix recrutements au plus). Aucun plan de financement.' },
+    { id: 'capaccess', family: 'loan', title: 'Programme K : crédit conjoint pour entreprises établies', max: 30000000, extra: ['duree', 'banque', 'ratio_dette'],
+      blurb: 'Crédit conjoint banque et fonds public pour les entreprises établies depuis au moins trois ans. Montant maximum : 30 000 000 MAD.' },
+    { id: 'start_tpe', family: 'honour', title: 'Programme L : prêt d\'honneur pour très petites entreprises', max: 50000, extra: ['duree', 'banque', 'credit_bancaire'],
+      blurb: 'Prêt d\'honneur lié à un crédit bancaire de 300 000 MAD au plus. Montant maximum : 50 000 MAD.' },
+    { id: 'green_invest', family: 'loan', title: 'Programme M : prêt pour projets d\'énergie verte', max: 10000000, extra: ['duree', 'banque', 'type_vert'], minOwnPct: 20,
+      blurb: 'Prêt pour les projets d\'énergie verte et d\'efficacité énergétique. Fonds propres d\'au moins 20 %. Montant maximum : 10 000 000 MAD.' },
+  ].map((p) => Object.assign({ fields: BASE3.concat(p.extra || []).filter((f) => !(p.family === 'grant' || p.family === 'premium' || p.family === 'subsidy') || f !== 'duree') }, p));
+  const has = (c, id) => c.program.fields.includes(id);
 
   const DOCS = {
-    cin: 'Copie de la carte nationale (recto-verso)', cv: 'Curriculum vitae du porteur de projet', plan: 'Plan d\'affaires',
-    financement: 'Plan de financement', previsions: 'Prévisions financières sur 5 ans', faisabilite: 'Étude de faisabilité',
-    devis: 'Devis ou factures pro forma des investissements', bail: 'Contrat de bail ou titre de propriété du local',
-    rc: 'Extrait du registre de commerce', accord: 'Lettre d\'accord de principe de la banque',
+    cin_copy: 'Copie de la carte nationale (recto-verso)', cv_promoters: 'Curriculum vitae du porteur de projet', business_plan: 'Plan d\'affaires',
+    financing_plan: 'Plan de financement', financial_forecasts: 'Prévisions financières sur 5 ans', feasibility_study: 'Étude de faisabilité',
+    quotes_proforma: 'Devis ou factures pro forma des investissements', lease_or_title: 'Contrat de bail ou titre de propriété du local',
+    rc_extract: 'Extrait du registre de commerce', bank_letter: 'Lettre d\'accord de principe de la banque',
+    statuts: 'Statuts de la société', tax_compliance_certificate: 'Attestation de régularité fiscale', cnss_certificate: 'Attestation de la CNSS',
+    financial_statements: 'États financiers des trois derniers exercices', bank_statements: 'Relevés bancaires des six derniers mois',
+    project_sheet: 'Fiche projet', sworn_declaration: 'Déclaration sur l\'honneur', programme_budget: 'Budget du programme',
+    project_presentation_traction: 'Présentation du projet et de la traction commerciale', esg_note: 'Note environnementale et sociale',
+    credit_request_form: 'Formulaire de demande de crédit', investment_declaration_form: 'Formulaire de déclaration d\'investissement',
+    tech_start_annex_1: 'Annexe 1 : dossier d\'innovation', tech_start_annex_2: 'Annexe 2 : fiche de l\'équipe', market_study: 'Étude de marché',
+    opportunity_note: 'Note d\'opportunité', company_presentation: 'Présentation de l\'entreprise',
+    mre_status_proof: 'Justificatif de la qualité de résident à l\'étranger', return_proof: 'Justificatif du transfert des fonds propres',
+    green_technical_study: 'Étude technique du projet d\'énergie verte', tahfiz_protocol: 'Protocole d\'adhésion à l\'incitation',
+    idmaj_contract: 'Contrat d\'insertion', employment_contract: 'Contrat de travail', employee_cnss_proof: 'Preuve d\'affiliation CNSS du salarié',
+    fiscal_identifiers: 'Identifiants fiscaux de l\'entreprise', auto_entrepreneur_card: 'Carte d\'auto-entrepreneur', cooperative_documents: 'Documents de la coopérative',
+    poc_proof: 'Preuve de concept du produit', patent_proof: 'Preuve de dépôt de brevet', turnover_proof: 'Justificatif du chiffre d\'affaires',
+    debt_ratio_inputs: 'Données du calcul du ratio d\'endettement',
   };
+  // [docId, required]: true | false | 'sarl' (only for a registered company) | 'ae' (only for a self-employed person)
+  const T = true, F = false;
   const SLOTS = {
-    'prog-a': [['cin', true], ['cv', true], ['plan', true], ['financement', true], ['previsions', true], ['faisabilite', false], ['devis', false], ['bail', false]],
-    'prog-b': [['cin', true], ['cv', true], ['plan', true], ['financement', true], ['previsions', true], ['rc', 'sarl'], ['accord', true], ['faisabilite', false], ['devis', false]],
+    intelaka: [['cin_copy', T], ['cv_promoters', T], ['business_plan', T], ['financing_plan', T], ['financial_forecasts', T], ['feasibility_study', F], ['quotes_proforma', F], ['lease_or_title', F]],
+    damane_express: [['cin_copy', T], ['cv_promoters', T], ['business_plan', T], ['financing_plan', T], ['financial_forecasts', T], ['rc_extract', 'sarl'], ['bank_letter', T], ['feasibility_study', F], ['quotes_proforma', F]],
+    ilayki_invest: [['cin_copy', T], ['business_plan', T], ['financial_forecasts', T], ['quotes_proforma', T], ['rc_extract', 'sarl'], ['statuts', 'sarl'], ['tax_compliance_certificate', T], ['bank_statements', F], ['lease_or_title', F]],
+    indh_entrepreneurship: [['cin_copy', T], ['project_sheet', T], ['quotes_proforma', T], ['cooperative_documents', F], ['employee_cnss_proof', F]],
+    tech_start: [['tech_start_annex_1', T], ['tech_start_annex_2', T], ['sworn_declaration', T], ['cv_promoters', T], ['cin_copy', T], ['programme_budget', T], ['rc_extract', 'sarl'], ['poc_proof', F], ['patent_proof', F]],
+    charte_tpme: [['investment_declaration_form', T], ['business_plan', T], ['project_sheet', T], ['financial_forecasts', T], ['financing_plan', T], ['cin_copy', T], ['statuts', 'sarl'], ['tax_compliance_certificate', T], ['cnss_certificate', T], ['financial_statements', 'sarl'], ['legal_tax_supporting', F]],
+    tech_boost: [['cin_copy', T], ['cv_promoters', T], ['business_plan', T], ['financial_forecasts', T], ['project_presentation_traction', T], ['programme_budget', T], ['rc_extract', 'sarl'], ['statuts', 'sarl']],
+    mdm_invest: [['cin_copy', T], ['mre_status_proof', T], ['return_proof', T], ['business_plan', T], ['financial_forecasts', T], ['financing_plan', T], ['quotes_proforma', T], ['rc_extract', 'sarl'], ['market_study', F]],
+    pact_maroc_pme: [['rc_extract', T], ['tax_compliance_certificate', T], ['cnss_certificate', T], ['turnover_proof', T], ['quotes_proforma', T], ['business_plan', T]],
+    tahfiz_anapec: [['cin_copy', T], ['fiscal_identifiers', T], ['rc_extract', T], ['tahfiz_protocol', T], ['idmaj_contract', T], ['employment_contract', T], ['employee_cnss_proof', T]],
+    capaccess: [['cin_copy', T], ['financial_statements', T], ['debt_ratio_inputs', T], ['rc_extract', T], ['tax_compliance_certificate', T], ['cnss_certificate', T], ['business_plan', T], ['financial_forecasts', T], ['quotes_proforma', F], ['esg_note', F]],
+    start_tpe: [['credit_request_form', T], ['project_sheet', T], ['cin_copy', T], ['cv_promoters', T], ['quotes_proforma', T], ['auto_entrepreneur_card', 'ae'], ['rc_extract', 'sarl'], ['lease_or_title', F]],
+    green_invest: [['cin_copy', T], ['rc_extract', 'sarl'], ['statuts', 'sarl'], ['financial_statements', 'sarl'], ['tax_compliance_certificate', T], ['cnss_certificate', T], ['quotes_proforma', T], ['business_plan', T], ['financing_plan', T], ['green_technical_study', T]],
   };
+  DOCS.legal_tax_supporting = 'Pièces juridiques et fiscales complémentaires';
 
   // ---------------------------------------------------------------- helpers
   const onlyDigits = (s) => /^\d+$/.test(s);
@@ -96,27 +148,48 @@
       v: (s) => (onlyDigits(s) && s.length <= 10) || AMOUNT_MSG },
     patente: { step: 2, type: 'text', label: ['Numéro de patente (facultatif)'], optional: true, extra: true, v: (s) => !s || /^\d{5,10}$/.test(s) || 'Numéro de patente invalide.' },
 
-    intitule: { step: 3, type: 'text', label: ['Intitulé du projet', 'Titre du projet', 'Nom du projet'], v: (s) => (s.length >= 5 && s.length <= 120) || 'Intitulé : 5 à 120 caractères.' },
-    description: { step: 3, type: 'textarea', rows: 6, max: 1500, label: ['Description du projet', 'Présentation succincte du projet', 'Résumé du projet'], hint: 'Entre 80 et 1500 caractères.',
+    intitule: { step: 3, type: 'text', show: (d, c) => has(c, 'intitule'), label: ['Intitulé du projet', 'Titre du projet', 'Nom du projet'], v: (s) => (s.length >= 5 && s.length <= 120) || 'Intitulé : 5 à 120 caractères.' },
+    description: { step: 3, type: 'textarea', show: (d, c) => has(c, 'description'), rows: 6, max: 1500, label: ['Description du projet', 'Présentation succincte du projet', 'Résumé du projet'], hint: 'Entre 80 et 1500 caractères.',
       v: (s) => (s.length >= 80 && s.length <= 1500) || 'Description : entre 80 et 1500 caractères.' },
-    investissement: { step: 3, type: 'text', label: ['Coût total de l\'investissement (MAD)', 'Montant total du projet (MAD)', 'Investissement total (MAD)'], hint: 'Chiffres uniquement.', v: amount },
-    montant: { step: 3, type: 'text', label: ['Montant du financement demandé (MAD)', 'Montant du crédit sollicité (MAD)', 'Financement sollicité (MAD)'], hint: 'Chiffres uniquement.',
+    investissement: { step: 3, type: 'text', show: (d, c) => has(c, 'investissement'), label: ['Coût total de l\'investissement (MAD)', 'Montant total du projet (MAD)', 'Investissement total (MAD)'], hint: 'Chiffres uniquement.', v: amount },
+    montant: { step: 3, type: 'text', show: (d, c) => has(c, 'montant'), label: ['Montant du financement demandé (MAD)', 'Montant du crédit sollicité (MAD)', 'Financement sollicité (MAD)'], hint: 'Chiffres uniquement.',
       v: (s, d, c) => { const r = amount(s); if (r !== true) return r; return +s <= c.program.max || `Le montant dépasse le plafond du programme (${c.program.max} MAD).`; } },
-    apport: { step: 3, type: 'text', label: ['Apport personnel (MAD)', 'Fonds propres (MAD)', 'Autofinancement (MAD)'], hint: 'Chiffres uniquement ; 0 si aucun.',
+    apport: { step: 3, type: 'text', show: (d, c) => has(c, 'apport'), label: ['Apport personnel (MAD)', 'Fonds propres (MAD)', 'Autofinancement (MAD)'], hint: 'Chiffres uniquement ; 0 si aucun.',
       v: (s) => (onlyDigits(s) && s.length <= 9) || AMOUNT_MSG },
-    duree: { step: 3, type: 'select', label: ['Durée du financement', 'Durée de remboursement souhaitée', 'Durée du crédit'], options: DURATIONS.map((n) => [String(n), `${n} mois`]), v: (s) => !!s || 'Choisissez une durée.' },
-    emplois: { step: 3, type: 'text', label: ['Emplois à créer', 'Nombre d\'emplois à créer', 'Créations d\'emplois prévues'], hint: 'Nombre entier, 0 si aucun.', v: intIn(0, 50, 'Emplois') },
-    demarrage: { step: 3, type: 'text', label: ['Date de démarrage prévue', 'Début d\'activité envisagé', 'Date de lancement'], hint: 'Format JJ/MM/AAAA, dans les 24 mois à venir.',
+    duree: { step: 3, type: 'select', show: (d, c) => has(c, 'duree'), label: ['Durée du financement', 'Durée de remboursement souhaitée', 'Durée du crédit'], options: DURATIONS.map((n) => [String(n), `${n} mois`]), v: (s) => !!s || 'Choisissez une durée.' },
+    emplois: { step: 3, type: 'text', show: (d, c) => has(c, 'emplois'), label: ['Emplois à créer', 'Nombre d\'emplois à créer', 'Créations d\'emplois prévues'], hint: 'Nombre entier, 0 si aucun.', v: intIn(0, 50, 'Emplois') },
+    demarrage: { step: 3, type: 'text', show: (d, c) => has(c, 'demarrage'), label: ['Date de démarrage prévue', 'Début d\'activité envisagé', 'Date de lancement'], hint: 'Format JJ/MM/AAAA, dans les 24 mois à venir.',
       v: (s, d, c) => { const x = parseDate(s); if (!x) return DATE_MSG; if (x < c.today) return 'La date de démarrage doit être dans le futur.'; return x <= addMonths(c.today, 24) || 'La date de démarrage doit être dans les 24 mois à venir.'; } },
-    ville_projet: { step: 3, type: 'select', label: ['Ville du projet', 'Lieu de réalisation', 'Localisation du projet'], options: CITIES.filter((c) => c !== 'Autre').map((c) => [c, c]), v: (s) => !!s || 'Choisissez une ville.' },
-    banque: { step: 3, type: 'select', label: ['Banque partenaire choisie', 'Banque'], show: (d, c) => c.program.id === 'prog-a', options: BANKS.map((c) => [c, c]), v: (s) => !!s || 'Choisissez une banque.' },
-    banque_accord: { step: 3, type: 'select', label: ['Banque ayant donné son accord de principe', 'Banque prêteuse'], show: (d, c) => c.program.id === 'prog-b', options: BANKS.map((c) => [c, c]), v: (s) => !!s || 'Choisissez une banque.' },
+    ville_projet: { step: 3, type: 'select', show: (d, c) => has(c, 'ville_projet'), label: ['Ville du projet', 'Lieu de réalisation', 'Localisation du projet'], options: CITIES.filter((c) => c !== 'Autre').map((c) => [c, c]), v: (s) => !!s || 'Choisissez une ville.' },
+    banque: { step: 3, type: 'select', label: ['Banque partenaire choisie', 'Banque'], show: (d, c) => has(c, 'banque'), options: BANKS.map((c) => [c, c]), v: (s) => !!s || 'Choisissez une banque.' },
+    banque_accord: { step: 3, type: 'select', label: ['Banque ayant donné son accord de principe', 'Banque prêteuse'], show: (d, c) => has(c, 'banque_accord'), options: BANKS.map((c) => [c, c]), v: (s) => !!s || 'Choisissez une banque.' },
+    structure: { step: 3, type: 'select', label: ['Structure de dépôt', 'Organisme destinataire', 'Guichet de dépôt'], show: (d, c) => has(c, 'structure'),
+      options: (d, c) => (c.program.structures || []).map((x) => [x, x]), v: (s) => !!s || 'Choisissez une structure.' },
+    mre_pays: { step: 3, type: 'select', label: ['Pays de résidence à l\'étranger', 'Pays de résidence'], show: (d, c) => has(c, 'mre_pays'),
+      options: ['France', 'Espagne', 'Italie', 'Belgique', 'Pays-Bas', 'Allemagne'].map((x) => [x, x]), v: (s) => !!s || 'Choisissez un pays.' },
+    mre_carte: { step: 3, type: 'text', label: ['Numéro de la carte consulaire', 'N° de carte consulaire'], show: (d, c) => has(c, 'mre_carte'), hint: 'Chiffres uniquement, 8 à 12 chiffres.',
+      v: (s) => /^\d{8,12}$/.test(s) || 'Numéro de carte consulaire invalide : 8 à 12 chiffres.' },
+    type_pact: { step: 3, type: 'select', label: ['Type d\'accompagnement', 'Volet demandé'], show: (d, c) => has(c, 'type_pact'),
+      options: ['Scale Up', 'Qualité', 'Performance', 'Transformation digitale'].map((x) => [x, x]), v: (s) => !!s || 'Choisissez un volet.' },
+    ratio_dette: { step: 3, type: 'text', label: ['Ratio d\'endettement (dette nette / résultat d\'exploitation)', 'Ratio dette sur résultat'], show: (d, c) => has(c, 'ratio_dette'),
+      hint: 'Nombre avec un point décimal, au plus 5 (par exemple 2.8).',
+      v: (s) => (/^\d(\.\d{1,2})?$/.test(s) && +s <= 5) || 'Ratio invalide : un nombre avec un point décimal (par exemple 2.8), au plus 5.' },
+    credit_bancaire: { step: 3, type: 'text', label: ['Montant du crédit bancaire associé (MAD)', 'Crédit bancaire lié (MAD)'], show: (d, c) => has(c, 'credit_bancaire'), hint: 'Chiffres uniquement ; 300000 au plus.',
+      v: (s) => { const r = amount(s); if (r !== true) return r; return +s <= 300000 || 'Le crédit bancaire associé ne peut pas dépasser 300000 MAD.'; } },
+    type_vert: { step: 3, type: 'select', label: ['Nature du projet vert', 'Type de projet'], show: (d, c) => has(c, 'type_vert'),
+      options: ['Énergie solaire', 'Efficacité énergétique', 'Traitement des déchets', 'Gestion de l\'eau'].map((x) => [x, x]), v: (s) => !!s || 'Choisissez une nature de projet.' },
+    nb_recrutements: { step: 3, type: 'text', label: ['Nombre de recrutements prévus', 'Salariés à recruter'], show: (d, c) => has(c, 'nb_recrutements'), hint: 'Nombre entier de 1 à 10.', v: intIn(1, 10, 'Recrutements') },
+    salaire_brut: { step: 3, type: 'text', label: ['Salaire mensuel brut proposé (MAD)', 'Salaire brut mensuel (MAD)'], show: (d, c) => has(c, 'salaire_brut'), hint: 'Chiffres uniquement ; au moins 3000.',
+      v: (s) => { const r = amount(s); if (r !== true) return r; return +s >= 3000 || 'Le salaire mensuel brut doit être d\'au moins 3000 MAD.'; } },
+    type_contrat: { step: 3, type: 'select', label: ['Type de contrat', 'Nature du contrat'], show: (d, c) => has(c, 'type_contrat'),
+      options: [['CDI', 'Contrat à durée indéterminée'], ['CDD', 'Contrat à durée déterminée']], v: (s) => !!s || 'Choisissez un type de contrat.' },
   };
   const ORDER = Object.keys(FIELDS);
 
   // step 4 (declarations) is handled by the UI: attestation, conditions, robot
   const STEP_TITLES = { 1: 'Identité du porteur', 2: 'Entreprise', 3: 'Projet et financement', 4: 'Déclarations' };
 
+  function optionsOf(id, d, c) { const o = FIELDS[id].options; return typeof o === 'function' ? o(d, c) : (o || []); }
   function visible(id, d, c) { const f = FIELDS[id]; return !f.show || !!f.show(d, c); }
   function stepFields(step, d, c) { return ORDER.filter((id) => FIELDS[id].step === step && visible(id, d, c)); }
 
@@ -129,16 +202,17 @@
       const r = f.v(val, d, c);
       if (r !== true) errors[id] = r;
     }
-    if (step === 3 && !errors.investissement && !errors.montant && !errors.apport) {
+    if (step === 3 && has(c, 'montant') && !errors.investissement && !errors.montant && !errors.apport) {
       const inv = +d.investissement, dem = +d.montant, app = +d.apport;
       if (dem > inv) errors.montant = 'Le financement demandé ne peut pas dépasser le coût total de l\'investissement.';
       else if (app + dem !== inv) errors.apport = `Le plan de financement doit être équilibré : apport personnel + financement demandé = coût total (${inv} MAD).`;
+      else if (c.program.minOwnPct && app * 100 < inv * c.program.minOwnPct) errors.apport = `L'apport personnel doit représenter au moins ${c.program.minOwnPct} % du coût total du projet.`;
     }
     return errors;
   }
 
   function slotsFor(programId, d) {
-    return (SLOTS[programId] || []).map(([id, req]) => ({ id, label: DOCS[id], required: req === true || (req === 'sarl' && d.statut === 'sarl') }));
+    return (SLOTS[programId] || []).map(([id, req]) => ({ id, label: DOCS[id], required: req === true || (req === 'sarl' && d.statut === 'sarl') || (req === 'ae' && d.statut === 'ae') }));
   }
 
   // ---------------------------------------------------------------- seeded variants (variant 0 = canonical)
@@ -159,7 +233,7 @@
   function inputId(id, variant) { return 'f-' + id + (variant ? '-' + (hash32('id' + id + variant) % 4096).toString(36) : ''); }
   function showExtra(variant) { return variant % 2 === 1; }
 
-  const api = { CITIES, SECTORS, BANKS, STATUTS, PROGRAMS, DOCS, SLOTS, FIELDS, ORDER, STEP_TITLES, visible, stepFields, validateStep, slotsFor,
+  const api = { optionsOf, CITIES, SECTORS, BANKS, STATUTS, PROGRAMS, DOCS, SLOTS, FIELDS, ORDER, STEP_TITLES, visible, stepFields, validateStep, slotsFor,
     parseDate, labelFor, orderFor, inputId, showExtra, hash32, ageOn, addMonths };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GD = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,6 +24,7 @@
     captchaOff: Q.has('captcha') ? Q.get('captcha') === 'off' : !!saved.captchaOff,
     timeout: numOr(Q.get('timeout'), saved.timeout || 1200),
     today: Q.get('today') || saved.today || null,
+    testHooks: Q.get('test_hooks') === '1',      // exposes the robot code to automated tests only
   };
   store.set(OPTKEY, JSON.stringify(OPT));
 
@@ -151,12 +152,12 @@
     const upd = (e) => { S.data[id] = e.target.value; save(); };
     if (f.type === 'select') {
       control = h('select', Object.assign({ onchange: (e) => { upd(e); if (id === 'statut' || id === 'ville_residence') rerender(iid); } }, common),
-        h('option', { value: '' }, '— Choisir —'), f.options.map(([v, t]) => h('option', { value: v, selected: val === v ? true : null }, t)));
+        h('option', { value: '' }, '— Choisir —'), G.optionsOf(id, S.data, ctx()).map(([v, t]) => h('option', { value: v, selected: val === v ? true : null }, t)));
     } else if (f.type === 'textarea') {
       const counter = f.max ? h('span', { class: 'count', 'aria-hidden': 'true' }, `${String(val).length}/${f.max}`) : null;
       control = h('div', {}, h('textarea', Object.assign({ rows: f.rows || 3, oninput: (e) => { upd(e); if (counter) counter.textContent = `${e.target.value.length}/${f.max}`; } }, common), val), counter);
     } else if (f.type === 'radio') {
-      control = h('div', { class: 'radios', role: 'radiogroup', 'aria-labelledby': 'lbl-' + iid }, f.options.map(([v, t]) => h('label', { class: 'radio' },
+      control = h('div', { class: 'radios', role: 'radiogroup', 'aria-labelledby': 'lbl-' + iid }, G.optionsOf(id, S.data, ctx()).map(([v, t]) => h('label', { class: 'radio' },
         h('input', { type: 'radio', name: id, id: iid + '-' + v, value: v, checked: val === v ? true : null, onchange: upd }), t)));
     } else {
       const numeric = /\(MAD\)|Effectif|Emplois|salari|Employés|Nombre d|Numéro de CIN/.test(f.label[0]) && !/CIN/.test(f.label[0]);
@@ -177,7 +178,7 @@
       const eKeys = Object.keys(errors);
       const summary = eKeys.length ? h('div', { class: 'summary', role: 'alert', tabindex: '-1', id: 'summary' },
         h('strong', {}, `Veuillez corriger ${eKeys.length} champ${eKeys.length > 1 ? 's' : ''} avant de continuer :`),
-        h('ul', {}, eKeys.map((k) => h('li', {}, h('a', { href: '#' + G.inputId(k, OPT.variant), onclick: (e) => { e.preventDefault(); const t = document.getElementById(G.inputId(k, OPT.variant)) || document.getElementById(G.inputId(k, OPT.variant) + '-' + (G.FIELDS[k].options || [[0]])[0][0]); if (t) t.focus(); } },
+        h('ul', {}, eKeys.map((k) => h('li', {}, h('a', { href: '#' + G.inputId(k, OPT.variant), onclick: (e) => { e.preventDefault(); const t = document.getElementById(G.inputId(k, OPT.variant)) || document.getElementById(G.inputId(k, OPT.variant) + '-' + (G.optionsOf(k, S.data, ctx())[0] || [0])[0]); if (t) t.focus(); } },
           G.labelFor(k, OPT.variant)), ' : ', errors[k])))) : null;
       const form = h('form', { novalidate: true, class: 'card', onsubmit: (e) => {
         e.preventDefault();
@@ -215,6 +216,7 @@
     };
     const challenge = (note) => {
       code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+      if (OPT.testHooks) window.guichetDemo.robotCode = code;
       const cv = h('canvas', { width: 220, height: 64, role: 'img', 'aria-label': 'Code de vérification en image' });
       const c = cv.getContext('2d'); c.fillStyle = '#eef1f0'; c.fillRect(0, 0, 220, 64);
       for (let i = 0; i < 7; i++) { c.strokeStyle = `rgba(${30 + i * 20},90,100,.45)`; c.beginPath(); c.moveTo(Math.random() * 220, Math.random() * 64); c.lineTo(Math.random() * 220, Math.random() * 64); c.stroke(); }
@@ -297,7 +299,7 @@
   // ---------------------------------------------------------------- review and submit
   function displayValue(id) {
     const f = G.FIELDS[id], v = S.data[id] == null ? '' : String(S.data[id]);
-    if (f.options) { const o = f.options.find(([k]) => k === v); return o ? o[1] : v; }
+    if (f.options) { const o = G.optionsOf(id, S.data, ctx()).find(([k]) => k === v); return o ? o[1] : v; }
     if (/MAD/.test(f.label[0]) && v) return money(v);
     return v;
   }
